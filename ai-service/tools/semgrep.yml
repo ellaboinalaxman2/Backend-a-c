@@ -1,0 +1,16 @@
+rules:
+  - id: python-eval
+    languages: [python]
+    message: Avoid evaluating untrusted strings
+    severity: ERROR
+    pattern: eval(...)
+  - id: python-shell
+    languages: [python]
+    message: Shell execution requires careful input handling
+    severity: WARNING
+    pattern: subprocess.$FUNC(..., shell=True, ...)
+  - id: javascript-eval
+    languages: [javascript, typescript]
+    message: Avoid evaluating untrusted strings
+    severity: ERROR
+    pattern: eval(...)

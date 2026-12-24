@@ -1,0 +1,6 @@
+[MAIN]
+unsafe-load-any-extension=no
+load-plugins=
+[MESSAGES CONTROL]
+disable=all
+enable=E,F,W0122,W0612,W0718

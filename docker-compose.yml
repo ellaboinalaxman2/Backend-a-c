@@ -1,0 +1,82 @@
+services:
+  mongodb:
+    image: mongo:8
+    ports: ["127.0.0.1:${MONGO_HOST_PORT:-27019}:27017"]
+    volumes: [mongo_data:/data/db]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ping:1}).ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+  redis:
+    image: redis:7-alpine
+    ports: ["127.0.0.1:${REDIS_HOST_PORT:-6380}:6379"]
+    volumes: [redis_data:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+  ollama:
+    image: ollama/ollama:latest
+    ports: ["127.0.0.1:${OLLAMA_HOST_PORT:-11436}:11434"]
+    volumes: [ollama_data:/root/.ollama]
+  api:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    env_file: .env
+    environment:
+      AI_SERVICE_URL: http://ai:8000
+      BACKEND_CALLBACK_URL: http://api:3100
+      MONGODB_URI: mongodb://mongodb:27017/backend_intelligence
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      OLLAMA_BASE_URL: http://ollama:11434
+      PROVIDERS_FILE: /app/config/providers.json
+      PORT: 3100
+      FRONTEND_ORIGIN: http://localhost:${FRONTEND_HOST_PORT:-3000}
+    ports: ["127.0.0.1:${API_HOST_PORT:-3101}:3100"]
+    volumes: [workspace_data:/app/storage, provider_data:/app/config]
+    depends_on:
+      mongodb: {condition: service_healthy}
+      redis: {condition: service_healthy}
+  ai:
+    build:
+      context: .
+      dockerfile: ai-service/Dockerfile
+    env_file: .env
+    environment:
+      STORAGE_DIR: /app/storage
+      BACKEND_CALLBACK_URL: http://api:3100
+      OLLAMA_BASE_URL: http://ollama:11434
+      PROVIDERS_FILE: /app/config/providers.json
+      SANDBOX_URL: http://sandbox:8080
+    volumes: [workspace_data:/app/storage, provider_data:/app/config]
+    networks: [default, sandbox_net]
+  sandbox:
+    build: ./sandbox
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 64
+    mem_limit: 256m
+    cpus: 1
+    networks: [sandbox_net]
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:${API_HOST_PORT:-3101}
+    ports: ["127.0.0.1:${FRONTEND_HOST_PORT:-3000}:3000"]
+    depends_on: [api]
+networks:
+  sandbox_net:
+    internal: true
+volumes:
+  mongo_data:
+  redis_data:
+  ollama_data:
+  workspace_data:
+  provider_data:

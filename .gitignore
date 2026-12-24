@@ -1,0 +1,26 @@
+node_modules/
+.next/
+venv/
+.venv/
+__pycache__/
+*.pyc
+.env
+.env.local
+*.log
+
+storage/uploads/*
+storage/converted/*
+storage/reports/*
+!storage/uploads/.gitkeep
+!storage/converted/.gitkeep
+!storage/reports/.gitkeep
+
+# Runtime secrets & temporary artifacts
+.env.providers.json
+storage/tmp/
+storage/uploads/*
+storage/converted/*
+storage/reports/*.json
+!storage/uploads/.gitkeep
+!storage/converted/.gitkeep
+!storage/reports/.gitkeep
